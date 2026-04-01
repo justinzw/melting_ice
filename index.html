@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Melting Ice</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(180deg, #0a0a1a 0%, #1a1a3a 50%, #0d1b2a 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+        }
+
+        .aurora {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 40%;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(0, 255, 150, 0.1) 25%, 
+                rgba(0, 200, 255, 0.15) 50%, 
+                rgba(180, 100, 255, 0.1) 75%, 
+                transparent 100%
+            );
+            filter: blur(30px);
+            animation: aurora 8s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes aurora {
+            0%, 100% { transform: translateX(-20%) scaleY(1); opacity: 0.5; }
+            50% { transform: translateX(20%) scaleY(1.3); opacity: 0.8; }
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #00d4ff, #ffffff, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
+            margin-bottom: 1rem;
+            letter-spacing: 4px;
+        }
+
+        .game-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+            background: rgba(0, 20, 40, 0.8);
+            padding: 0.8rem 2rem;
+            border-radius: 50px;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.2), inset 0 0 20px rgba(0, 212, 255, 0.1);
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: rgba(0, 212, 255, 0.7);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .stat-value.time {
+            color: #00ffaa;
+        }
+
+        .stat-value.best {
+            color: #ffd700;
+        }
+
+        #gameCanvas {
+            border-radius: 20px;
+            box-shadow: 0 0 40px rgba(0, 150, 255, 0.3), inset 0 0 60px rgba(0, 100, 200, 0.1);
+            cursor: crosshair;
+        }
+
+        .tools-bar {
+            display: flex;
+            gap: 0.8rem;
+            background: rgba(0, 20, 40, 0.9);
+            padding: 1rem;
+            border-radius: 20px;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .tool {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.8rem 1rem;
+            background: rgba(0, 50, 80, 0.5);
+            border: 2px solid rgba(0, 150, 200, 0.3);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 80px;
+        }
+
+        .tool:hover {
+            background: rgba(0, 80, 120, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .tool.selected {
+            background: rgba(0, 150, 255, 0.3);
+            border-color: #00d4ff;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .tool-icon {
+            font-size: 1.8rem;
+        }
+
+        .tool-name {
+            font-size: 0.7rem;
+            color: #8ecae6;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .tool-bar {
+            width: 60px;
+            height: 6px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .tool-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4444, #ffaa00, #00ff00);
+            transition: width 0.1s ease;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 10, 20, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .overlay h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            color: #00ffaa;
+            text-shadow: 0 0 30px rgba(0, 255, 170, 0.5);
+        }
+
+        .overlay .final-time {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            color: #fff;
+        }
+
+        .overlay .new-best {
+            font-size: 1.2rem;
+            color: #ffd700;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            padding: 1rem 3rem;
+            background: linear-gradient(135deg, #00d4ff, #0088aa);
+            border: none;
+            border-radius: 50px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.6);
+        }
+
+        .instructions {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+            text-align: center;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body>
+    <div class="aurora"></div>
+    
+    <h1>MELTING ICE</h1>
+    
+    <div class="game-container">
+        <div class="stats-bar">
+            <div class="stat">
+                <span class="stat-label">Time</span>
+                <span class="stat-value time" id="timer">00:00.00</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Melted</span>
+                <span class="stat-value" id="melted">0%</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Best</span>
+                <span class="stat-value best" id="bestTime">--:--.--</span>
+            </div>
+        </div>
+        
+        <canvas id="gameCanvas" width="600" height="400"></canvas>
+        
+        <div class="tools-bar" id="toolsBar"></div>
+    </div>
+    
+    <p class="instructions">Select a tool and click/hold on the ice to melt it!</p>
+    
+    <div class="overlay" id="overlay">
+        <h2>ICE MELTED!</h2>
+        <div class="final-time" id="finalTime">00:00.00</div>
+        <div class="new-best" id="newBest" style="display: none;">🏆 NEW BEST TIME! 🏆</div>
+        <button class="btn" id="playAgain">Play Again</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const tools = [
+            { id: 'dryer', name: 'Hair Dryer', icon: '💨', heatRate: 0.3, resource: 100, maxResource: 100, regen: 0.15, resourceName: 'Power' },
+            { id: 'lamp', name: 'Heat Lamp', icon: '💡', heatRate: 0.5, resource: 80, maxResource: 80, regen: 0.08, resourceName: 'Battery' },
+            { id: 'water', name: 'Hot Water', icon: '💧', heatRate: 0.8, resource: 50, maxResource: 50, regen: 0, resourceName: 'Pours', pourMode: true },
+            { id: 'laser', name: 'Laser', icon: '🔴', heatRate: 1.2, resource: 40, maxResource: 40, regen: 0.05, resourceName: 'Charge' },
+            { id: 'flame', name: 'Flamethrower', icon: '🔥', heatRate: 1.5, resource: 30, maxResource: 30, regen: 0.03, resourceName: 'Fuel' }
+        ];
+        
+        let selectedTool = 0;
+        let ice = {
+            x: 150,
+            y: 80,
+            width: 300,
+            height: 240,
+            meltAmount: 0,
+            maxMelt: 100,
+            dripping: []
+        };
+        
+        let particles = [];
+        let steamParticles = [];
+        let gameRunning = false;
+        let startTime = 0;
+        let elapsedTime = 0;
+        let bestTime = localStorage.getItem('meltingIceBest') || null;
+        
+        let isMouseDown = false;
+        let mouseX = 0;
+        let mouseY = 0;
+
+        document.getElementById('bestTime').textContent = bestTime ? formatTime(parseFloat(bestTime)) : '--:--.--';
+
+        function formatTime(ms) {
+            const totalSeconds = ms / 1000;
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = Math.floor(totalSeconds % 60);
+            const centiseconds = Math.floor((ms % 1000) / 10);
+            return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${centiseconds.toString().padStart(2, '0')}`;
+        }
+
+        function createToolsUI() {
+            const toolsBar = document.getElementById('toolsBar');
+            toolsBar.innerHTML = '';
+            
+            tools.forEach((tool, index) => {
+                const toolEl = document.createElement('div');
+                toolEl.className = `tool ${index === selectedTool ? 'selected' : ''}`;
+                toolEl.innerHTML = `
+                    <span class="tool-icon">${tool.icon}</span>
+                    <span class="tool-name">${tool.name}</span>
+                    <div class="tool-bar">
+                        <div class="tool-bar-fill" style="width: ${tool.resource/tool.maxResource*100}%"></div>
+                    </div>
+                `;
+                toolEl.addEventListener('click', () => selectTool(index));
+                toolsBar.appendChild(toolEl);
+            });
+        }
+
+        function selectTool(index) {
+            selectedTool = index;
+            createToolsUI();
+        }
+
+        function updateToolsUI() {
+            const toolEls = document.querySelectorAll('.tool');
+            tools.forEach((tool, index) => {
+                const barFill = toolEls[index].querySelector('.tool-bar-fill');
+                barFill.style.width = `${tool.resource/tool.maxResource*100}%`;
+            });
+        }
+
+        function drawIce() {
+            const meltProgress = ice.meltAmount / ice.maxMelt;
+            const iceHeight = ice.height * (1 - meltProgress * 0.9);
+            const iceY = ice.y + (ice.height - iceHeight);
+            
+            ctx.save();
+            
+            const gradient = ctx.createLinearGradient(ice.x, iceY, ice.x + ice.width, iceY + iceHeight);
+            gradient.addColorStop(0, 'rgba(150, 220, 255, 0.9)');
+            gradient.addColorStop(0.3, 'rgba(200, 240, 255, 0.95)');
+            gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.9)');
+            gradient.addColorStop(0.7, 'rgba(180, 230, 255, 0.85)');
+            gradient.addColorStop(1, 'rgba(100, 180, 220, 0.8)');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            
+            const wobble = Math.sin(Date.now() / 500) * 2;
+            ctx.moveTo(ice.x + 10 + wobble, iceY + iceHeight);
+            ctx.lineTo(ice.x - 5, iceY + 30);
+            ctx.quadraticCurveTo(ice.x + 20, iceY, ice.x + ice.width / 2, iceY - 10);
+            ctx.quadraticCurveTo(ice.x + ice.width - 20, iceY, ice.x + ice.width + 5, iceY + 30);
+            ctx.lineTo(ice.x + ice.width - 10 - wobble, iceY + iceHeight);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.beginPath();
+            ctx.ellipse(ice.x + 60, iceY + 60, 30, 20, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = 'rgba(200, 230, 255, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(ice.x + ice.width - 80, iceY + 100, 40, 25, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (meltProgress > 0.1) {
+                ctx.fillStyle = 'rgba(100, 180, 220, 0.6)';
+                ctx.beginPath();
+                ctx.ellipse(ice.x + ice.width / 2, iceY + iceHeight, ice.width * 0.4, 15, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.restore();
+        }
+
+        function drawParticles() {
+            particles.forEach((p, i) => {
+                p.y += p.vy;
+                p.vy += 0.2;
+                p.life -= 0.02;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    return;
+                }
+                
+                ctx.fillStyle = `rgba(150, 200, 255, ${p.life})`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function drawSteam() {
+            steamParticles.forEach((p, i) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy -= 0.02;
+                p.life -= 0.015;
+                
+                if (p.life <= 0) {
+                    steamParticles.splice(i, 1);
+                    return;
+                }
+                
+                const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
+                gradient.addColorStop(0, `rgba(200, 220, 255, ${p.life * 0.5})`);
+                gradient.addColorStop(1, 'rgba(200, 220, 255, 0)');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function drawToolEffect() {
+            if (!gameRunning || !isMouseDown) return;
+            
+            const tool = tools[selectedTool];
+            const meltProgress = ice.meltAmount / ice.maxMelt;
+            const iceHeight = ice.height * (1 - meltProgress * 0.9);
+            const iceY = ice.y + (ice.height - iceHeight);
+            
+            ctx.save();
+            
+            const glowColor = tool.id === 'flame' ? 'rgba(255, 100, 50,' : 
+                             tool.id === 'laser' ? 'rgba(255, 50, 50,' :
+                             'rgba(255, 200, 100,';
+            
+            const gradient = ctx.createRadialGradient(mouseX, mouseY, 0, mouseX, mouseY, 60);
+            gradient.addColorStop(0, glowColor + '0.6)');
+            gradient.addColorStop(0.5, glowColor + '0.2)');
+            gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(mouseX, mouseY, 60, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (tool.id === 'flame') {
+                for (let i = 0; i < 3; i++) {
+                    steamParticles.push({
+                        x: mouseX + (Math.random() - 0.5) * 30,
+                        y: mouseY - 20,
+                        vx: (Math.random() - 0.5) * 2,
+                        vy: -Math.random() * 3 - 1,
+                        size: Math.random() * 20 + 10,
+                        life: 1
+                    });
+                }
+            } else if (tool.id === 'water') {
+                particles.push({
+                    x: mouseX + (Math.random() - 0.5) * 40,
+                    y: iceY + iceHeight - 10,
+                    vx: (Math.random() - 0.5) * 2,
+                    vy: Math.random() * 2,
+                    size: Math.random() * 4 + 2,
+                    life: 1
+                });
+            } else {
+                steamParticles.push({
+                    x: mouseX + (Math.random() - 0.5) * 40,
+                    y: mouseY,
+                    vx: (Math.random() - 0.5),
+                    vy: -Math.random() * 2 - 0.5,
+                    size: Math.random() * 15 + 5,
+                    life: 0.8
+                });
+            }
+            
+            ctx.restore();
+        }
+
+        function checkIceCollision(x, y) {
+            const meltProgress = ice.meltAmount / ice.maxMelt;
+            const iceHeight = ice.height * (1 - meltProgress * 0.9);
+            const iceY = ice.y + (ice.height - iceHeight);
+            
+            return x > ice.x && x < ice.x + ice.width &&
+                   y > iceY && y < iceY + iceHeight;
+        }
+
+        function meltIce() {
+            if (!gameRunning || !isMouseDown) return;
+            
+            const tool = tools[selectedTool];
+            
+            if (tool.resource <= 0) return;
+            
+            const inIce = checkIceCollision(mouseX, mouseY);
+            
+            if (inIce) {
+                ice.meltAmount += tool.heatRate;
+                tool.resource -= tool.pourMode ? 2 : 0.3;
+                
+                if (ice.meltAmount >= ice.maxMelt) {
+                    endGame();
+                }
+            }
+        }
+
+        function updateResources() {
+            tools.forEach(tool => {
+                if (tool.resource < tool.maxResource && !isMouseDown) {
+                    tool.resource = Math.min(tool.maxResource, tool.resource + tool.regen);
+                }
+            });
+        }
+
+        function updateTimer() {
+            if (gameRunning) {
+                elapsedTime = Date.now() - startTime;
+                document.getElementById('timer').textContent = formatTime(elapsedTime);
+            }
+        }
+
+        function updateMelted() {
+            const percent = Math.floor((ice.meltAmount / ice.maxMelt) * 100);
+            document.getElementById('melted').textContent = `${percent}%`;
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            bgGradient.addColorStop(0, '#0a1628');
+            bgGradient.addColorStop(0.5, '#0d2137');
+            bgGradient.addColorStop(1, '#061220');
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < 50; i++) {
+                const x = (Math.sin(i * 123.456) * 0.5 + 0.5) * canvas.width;
+                const y = (Math.cos(i * 78.901) * 0.5 + 0.5) * canvas.height;
+                const size = Math.random() * 2 + 1;
+                const alpha = Math.random() * 0.5 + 0.3;
+                
+                ctx.fillStyle = `rgba(200, 220, 255, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            drawSteam();
+            drawIce();
+            drawParticles();
+            drawToolEffect();
+            
+            meltIce();
+            updateResources();
+            updateToolsUI();
+            updateTimer();
+            updateMelted();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            ice.meltAmount = 0;
+            ice.dripping = [];
+            particles = [];
+            steamParticles = [];
+            
+            tools.forEach(tool => tool.resource = tool.maxResource);
+            
+            gameRunning = true;
+            startTime = Date.now();
+            elapsedTime = 0;
+            
+            document.getElementById('overlay').classList.remove('active');
+        }
+
+        function endGame() {
+            gameRunning = false;
+            
+            const finalTime = formatTime(elapsedTime);
+            document.getElementById('finalTime').textContent = finalTime;
+            
+            const newBestEl = document.getElementById('newBest');
+            if (!bestTime || elapsedTime < parseFloat(bestTime)) {
+                localStorage.setItem('meltingIceBest', elapsedTime.toString());
+                bestTime = elapsedTime.toString();
+                document.getElementById('bestTime').textContent = finalTime;
+                newBestEl.style.display = 'block';
+            } else {
+                newBestEl.style.display = 'none';
+            }
+            
+            document.getElementById('overlay').classList.add('active');
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            isMouseDown = true;
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            isMouseDown = false;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isMouseDown = false;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            isMouseDown = true;
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            mouseX = touch.clientX - rect.left;
+            mouseY = touch.clientY - rect.top;
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            mouseX = touch.clientX - rect.left;
+            mouseY = touch.clientY - rect.top;
+        });
+
+        canvas.addEventListener('touchend', () => {
+            isMouseDown = false;
+        });
+
+        document.getElementById('playAgain').addEventListener('click', startGame);
+
+        createToolsUI();
+        startGame();
+        gameLoop();
+    </script>
+</body>
+</html>
